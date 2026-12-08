@@ -5,11 +5,15 @@ Terraform modules for connecting Microsoft Azure environments to DoiT Cloud Inte
 - **`modules/billing-export`** — provisions the Azure resource group, tagged storage account with 2-day blob lifecycle retention, private container, Azure Lighthouse delegation, and daily `ActualCost` (plus optional `FocusCost`) Cost Management exports.
 - **`modules/cloud-connect`** — provisions DoiT's multi-tenant Enterprise Application service principal (optional) and deduplicated management-group RBAC role assignments carrying the customer binding marker.
 
-Both submodules depend only on Azure providers (`azurerm`, `azapi`, `azuread`) today. DoiT registration resources (`doit_billing_azure_subscription` and `doit_cloudconnect_azure_management_group`) will be wired in once `doitintl/terraform-provider-doit` publishes the onboarding v2 Azure resources.
+Both submodules depend only on Azure providers (`azurerm`, `azapi`, `azuread`) today and provision Azure/Entra resources only. After `terraform apply`, complete registration in DoiT via the DoiT Console or Onboarding v2 API (`POST /onboarding/v2/billing/azure/subscriptions` and `POST /onboarding/v2/cloud-connect/azure/management-groups`) using the module outputs. DoiT registration resources (`doit_billing_azure_subscription` and `doit_cloudconnect_azure_management_group`) will be wired in once `doitintl/terraform-provider-doit` publishes the onboarding v2 Azure resources.
 
 ## Usage
 
+> After `v0.1.0` is published to the Terraform Registry, replace the `github.com/...` source with `doitintl/doit/azure//modules/billing-export` or `doitintl/doit/azure//modules/cloud-connect` and pin `version = "~> 0.1"`.
+
 ### Billing export
+
+See [`modules/billing-export/README.md`](modules/billing-export/README.md) for Azure resource provider registrations, operator permissions, EA/MCA vs Pay-As-You-Go dataset versions, existing-resource requirements, and ingestion timing.
 
 ```hcl
 module "azure_billing_export" {
@@ -23,6 +27,8 @@ module "azure_billing_export" {
 ```
 
 ### Cloud Connect management group
+
+See [`modules/cloud-connect/README.md`](modules/cloud-connect/README.md) for required management-group RBAC and Microsoft Entra permissions, service principal reuse modes, and destroy safety.
 
 ```hcl
 module "azure_cloud_connect" {

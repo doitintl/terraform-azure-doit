@@ -34,9 +34,6 @@ jobs:
             exit 1
           fi
 
-      - name: Extract release notes from CHANGELOG.md
-        run: scripts/release/extract-changelog.sh --tag "$RELEASE_TAG" > "$RUNNER_TEMP/release-notes.md"
-
       - name: Create GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -45,7 +42,7 @@ jobs:
           [[ "$RELEASE_TAG" == *-* ]] && flags+=(--prerelease)
           gh release create "$RELEASE_TAG" \
             --title "$RELEASE_TAG" \
-            --notes-file "$RUNNER_TEMP/release-notes.md" \
+            --generate-notes \
             --verify-tag \
             "${flags[@]}"
 

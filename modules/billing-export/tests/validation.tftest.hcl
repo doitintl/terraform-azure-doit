@@ -86,3 +86,87 @@ run "rejects_invalid_subscription_id" {
 
   expect_failures = [var.subscription_id]
 }
+
+run "rejects_create_rg_with_existing_storage_account" {
+  command = plan
+
+  variables {
+    create_resource_group  = true
+    create_storage_account = false
+  }
+
+  expect_failures = [data.azurerm_storage_account.existing]
+}
+
+run "rejects_duplicate_focus_and_actual_export_names_case_insensitive" {
+  command = plan
+
+  variables {
+    enable_focus_cost_export = true
+    actual_cost_export_name  = "DoiT-Export"
+    focus_cost_export_name   = "doit-export"
+  }
+
+  expect_failures = [azapi_resource.focus_cost_export]
+}
+
+run "rejects_recurrence_end_before_start" {
+  command = plan
+
+  variables {
+    export_recurrence_start_date = "2026-01-01T00:00:00Z"
+    export_recurrence_end_date   = "2025-01-01T00:00:00Z"
+  }
+
+  expect_failures = [azapi_resource.actual_cost_export]
+}
+
+run "rejects_invalid_calendar_recurrence_date" {
+  command = plan
+
+  variables {
+    export_recurrence_start_date = "2025-13-45T99:99:99Z"
+  }
+
+  expect_failures = [var.export_recurrence_start_date]
+}
+
+run "rejects_export_scope_with_trailing_slash" {
+  command = plan
+
+  variables {
+    export_scope = "/subscriptions/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa/"
+  }
+
+  expect_failures = [var.export_scope]
+}
+
+run "rejects_export_scope_root_slash" {
+  command = plan
+
+  variables {
+    export_scope = "/"
+  }
+
+  expect_failures = [var.export_scope]
+}
+
+run "rejects_empty_actual_cost_dataset_version" {
+  command = plan
+
+  variables {
+    actual_cost_dataset_version = "   "
+  }
+
+  expect_failures = [var.actual_cost_dataset_version]
+}
+
+run "rejects_overlong_directory_prefix" {
+  command = plan
+
+  variables {
+    directory_prefix = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  }
+
+  expect_failures = [var.directory_prefix]
+}

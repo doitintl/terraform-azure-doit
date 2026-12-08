@@ -37,6 +37,13 @@ resource "azuread_service_principal" "doit" {
   count = var.create_service_principal ? 1 : 0
 
   client_id = var.doit_application_id
+
+  lifecycle {
+    precondition {
+      condition     = var.service_principal_object_id == null
+      error_message = "service_principal_object_id must be null when create_service_principal is true. Set create_service_principal = false to reuse an existing service principal."
+    }
+  }
 }
 
 data "azuread_service_principal" "existing" {
