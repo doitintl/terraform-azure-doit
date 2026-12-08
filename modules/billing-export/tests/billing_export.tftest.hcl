@@ -117,6 +117,7 @@ run "default_creates_rg_storage_lighthouse_and_actual_cost_export" {
     condition = (
       azapi_resource.actual_cost_export.name == "DoiT-BillingDataExport" &&
       azapi_resource.actual_cost_export.parent_id == "/subscriptions/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa" &&
+      azapi_resource.actual_cost_export.body.properties.partitionData == true &&
       azapi_resource.actual_cost_export.body.properties.format == "Csv" &&
       azapi_resource.actual_cost_export.body.properties.compressionMode == "None" &&
       azapi_resource.actual_cost_export.body.properties.dataOverwriteBehavior == "OverwritePreviousReport" &&
@@ -152,6 +153,7 @@ run "enables_focus_cost_export_and_skips_initial_run" {
       length(azapi_resource.focus_cost_export) == 1 &&
       azapi_resource.focus_cost_export[0].name == "DoiT-FocusCostExport" &&
       azapi_resource.focus_cost_export[0].body.properties.definition.type == "FocusCost" &&
+      azapi_resource.focus_cost_export[0].body.properties.partitionData == true &&
       azapi_resource.focus_cost_export[0].body.properties.format == "Csv" &&
       azapi_resource.focus_cost_export[0].body.properties.compressionMode == "None" &&
       azapi_resource.focus_cost_export[0].body.properties.dataOverwriteBehavior == "OverwritePreviousReport" &&

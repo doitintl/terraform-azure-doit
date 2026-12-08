@@ -8,6 +8,8 @@ Provisions Azure resources required by DoiT Cloud Intelligence Azure billing onb
 - Azure Lighthouse delegation granting DoiT's managing tenant Contributor and Managed Services Registration Assignment Delete Role on the resource group
 - Daily `ActualCost` Cost Management export (CSV, uncompressed, `OverwritePreviousReport`) and optional daily `FocusCost` export for amortized cost, with optional immediate execution so `manifest.json` exists before registration
 
+Azure subscriptions must register `Microsoft.Storage`, `Microsoft.ManagedServices` (when managing Lighthouse delegation), and `Microsoft.CostManagementExports` before applying. Cost Management exports require partitioned data; both exports enable partitioning and write their manifests under the configured prefix. The operator needs permission to create resources and role delegations at the selected scopes.
+
 <!-- BEGIN_TF_DOCS -->
 ## Requirements
 

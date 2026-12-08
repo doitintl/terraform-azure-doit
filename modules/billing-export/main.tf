@@ -119,7 +119,7 @@ resource "azapi_resource" "actual_cost_export" {
       format                = "Csv"
       compressionMode       = "None"
       dataOverwriteBehavior = "OverwritePreviousReport"
-      partitionData         = false
+      partitionData         = true
       deliveryInfo = {
         destination = {
           resourceId     = local.storage_account_id
@@ -170,7 +170,7 @@ resource "azapi_resource" "focus_cost_export" {
       format                = "Csv"
       compressionMode       = "None"
       dataOverwriteBehavior = "OverwritePreviousReport"
-      partitionData         = false
+      partitionData         = true
       deliveryInfo = {
         destination = {
           resourceId     = local.storage_account_id
