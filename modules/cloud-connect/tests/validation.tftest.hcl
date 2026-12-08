@@ -46,3 +46,14 @@ run "rejects_invalid_application_id" {
 
   expect_failures = [var.doit_application_id]
 }
+
+run "rejects_create_sp_true_with_explicit_object_id" {
+  command = plan
+
+  variables {
+    create_service_principal    = true
+    service_principal_object_id = "66666666-6666-4666-8666-666666666666"
+  }
+
+  expect_failures = [azuread_service_principal.doit]
+}

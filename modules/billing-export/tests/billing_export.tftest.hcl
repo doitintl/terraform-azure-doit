@@ -83,6 +83,7 @@ run "default_creates_rg_storage_lighthouse_and_actual_cost_export" {
       azurerm_storage_account.this[0].access_tier == "Hot" &&
       azurerm_storage_account.this[0].https_traffic_only_enabled == true &&
       azurerm_storage_account.this[0].min_tls_version == "TLS1_2" &&
+      azurerm_storage_account.this[0].allow_nested_items_to_be_public == false &&
       azurerm_storage_account.this[0].tags["doit-customer-id"] == "examplecustomer"
     )
     error_message = "Storage account configuration or required doit-customer-id ownership tag does not match DoiT requirements."
@@ -130,8 +131,8 @@ run "default_creates_rg_storage_lighthouse_and_actual_cost_export" {
   }
 
   assert {
-    condition     = length(azapi_resource_action.run_actual_cost_export) == 1
-    error_message = "Expected initial ActualCost export run trigger by default."
+    condition     = length(azapi_resource_action.run_actual_cost_export) == 1 && azapi_resource_action.run_actual_cost_export[0].when == "apply"
+    error_message = "Expected initial ActualCost export run trigger with when = apply by default."
   }
 
   assert {
@@ -194,5 +195,24 @@ run "reuses_existing_rg_and_storage_without_lighthouse" {
       azapi_resource.actual_cost_export.parent_id == "/providers/Microsoft.Management/managementGroups/mg-billing"
     )
     error_message = "Expected existing RG/storage lookup, no Lighthouse resources, and custom export_scope."
+  }
+}
+
+run "supports_payg_dataset_version_billing_account_scope_and_null_tags_default" {
+  command = apply
+
+  variables {
+    actual_cost_dataset_version = "2019-11-01"
+    export_scope                = "/providers/Microsoft.Billing/billingAccounts/12345678/billingProfiles/ABCD-1234"
+    tags                        = null
+  }
+
+  assert {
+    condition = (
+      azapi_resource.actual_cost_export.parent_id == "/providers/Microsoft.Billing/billingAccounts/12345678/billingProfiles/ABCD-1234" &&
+      azapi_resource.actual_cost_export.body.properties.definition.dataSet.configuration.dataVersion == "2019-11-01" &&
+      azurerm_storage_account.this[0].tags["doit-customer-id"] == "examplecustomer"
+    )
+    error_message = "Expected PAYG dataset version, billing account scope, and null tags fallback with doit-customer-id preserved."
   }
 }

@@ -28,6 +28,21 @@ variable "billing_export" {
     tags                             = optional(map(string), {})
   })
   default = null
+
+  validation {
+    condition     = var.billing_export == null ? true : !(var.billing_export.create_resource_group && !var.billing_export.create_storage_account)
+    error_message = "billing_export.create_resource_group must be false when billing_export.create_storage_account is false."
+  }
+
+  validation {
+    condition     = var.billing_export == null ? true : (!var.billing_export.enable_focus_cost_export || lower(var.billing_export.focus_cost_export_name) != lower(var.billing_export.actual_cost_export_name))
+    error_message = "billing_export.focus_cost_export_name must differ from billing_export.actual_cost_export_name when billing_export.enable_focus_cost_export is true."
+  }
+
+  validation {
+    condition     = var.billing_export == null ? true : try(timecmp(var.billing_export.export_recurrence_start_date, var.billing_export.export_recurrence_end_date) < 0, false)
+    error_message = "billing_export.export_recurrence_start_date must be a valid RFC 3339 timestamp earlier than billing_export.export_recurrence_end_date."
+  }
 }
 
 variable "cloud_connect" {
@@ -41,4 +56,9 @@ variable "cloud_connect" {
     service_principal_object_id = optional(string)
   })
   default = null
+
+  validation {
+    condition     = var.cloud_connect == null ? true : !(var.cloud_connect.create_service_principal && var.cloud_connect.service_principal_object_id != null)
+    error_message = "cloud_connect.service_principal_object_id must be null when cloud_connect.create_service_principal is true."
+  }
 }

@@ -3,12 +3,19 @@
 Provisions Azure resources required by DoiT Cloud Intelligence Azure billing onboarding (`/onboarding/v2/billing/azure/...`):
 
 - Resource group (created by default or reused)
-- Storage account (`Standard_LRS`, `StorageV2`, `Hot`, HTTPS-only, TLS 1.2) tagged with `doit-customer-id` and a block-blob lifecycle policy deleting blobs after `blob_retention_days` (default `2`)
+- Storage account (`Standard_LRS`, `StorageV2`, `Hot`, HTTPS-only, TLS 1.2, anonymous blob access disabled via `allow_nested_items_to_be_public = false`) tagged with `doit-customer-id` and a block-blob lifecycle policy deleting blobs after `blob_retention_days` (default `2`)
 - Private blob container (`exportcontainer` by default)
 - Azure Lighthouse delegation granting DoiT's managing tenant Contributor and Managed Services Registration Assignment Delete Role on the resource group
-- Daily `ActualCost` Cost Management export (CSV, uncompressed, `OverwritePreviousReport`) and optional daily `FocusCost` export for amortized cost, with optional immediate execution so `manifest.json` exists before registration
+- Daily `ActualCost` Cost Management export (CSV, uncompressed, `OverwritePreviousReport`, partitioned) and optional daily `FocusCost` export for amortized cost, with optional immediate execution so `manifest.json` exists before registration
 
-Azure subscriptions must register `Microsoft.Storage`, `Microsoft.ManagedServices` (when managing Lighthouse delegation), and `Microsoft.CostManagementExports` before applying. Cost Management exports require partitioned data; both exports enable partitioning and write their manifests under the configured prefix. The operator needs permission to create resources and role delegations at the selected scopes.
+## Prerequisites and operational notes
+
+- **Azure resource providers:** Register `Microsoft.Storage`, `Microsoft.ManagedServices` (when `manage_lighthouse_delegation = true`), and `Microsoft.CostManagementExports` on the target subscription before applying.
+- **Operator permissions:** The applying identity needs `Owner` (or `Contributor` plus `User Access Administrator` / `Microsoft.ManagedServices/registrationDefinitions/write`, `Microsoft.ManagedServices/registrationAssignments/write`, `Microsoft.CostManagement/exports/write`, and `Microsoft.CostManagement/exports/run/action`) at the target subscription, resource group, and `export_scope`.
+- **EA/MCA vs Pay-As-You-Go dataset versions:** `actual_cost_dataset_version` defaults to `"2021-10-01"` for Enterprise Agreement (EA) and Microsoft Customer Agreement (MCA) scopes. For Pay-As-You-Go (PAYG) subscriptions, set `actual_cost_dataset_version = "2019-11-01"`.
+- **Storage naming and replacement:** Pass an explicit, static `storage_account_name` rather than reading dynamically from `POST /onboarding/v2/billing/azure/requirements` on every apply. That endpoint returns the next unused name and would force Terraform to replace the storage account.
+- **Storage security and existing resources:** DoiT verifies and ingests exports via Lighthouse-delegated ARM `ListKeys` and `SharedKeyCredential` over `https://<storage_account_name>.blob.core.windows.net/`. Keep Shared Key access (`shared_access_key_enabled = true`) and public HTTPS reachability enabled; disabling shared keys or blocking public network access breaks ingestion. When `create_storage_account = false`, the existing storage account must already carry the `doit-customer-id = <doit_customer_id>` ownership tag and meet those access requirements. When `create_resource_group = false` and `manage_lighthouse_delegation = true`, use a resource group dedicated to billing exports because Lighthouse delegates `Contributor` at the resource group scope.
+- **Registration and initial ingestion delay:** This module provisions Azure resources only. After `terraform apply` completes and the initial export writes `manifest.json`, register the subscription in DoiT via the DoiT Console or `POST /onboarding/v2/billing/azure/subscriptions` using the module outputs. After registration, `isBillingIngested` starts `false` and turns `true` asynchronously once the next scheduled daily Azure billing ETL run completes (typically within 24 hours).
 
 <!-- BEGIN_TF_DOCS -->
 ## Requirements

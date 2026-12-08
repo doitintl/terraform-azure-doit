@@ -32,6 +32,7 @@ run "default_creates_sp_and_reader_role_with_customer_binding" {
     condition = (
       length(azurerm_role_assignment.management_group) == 1 &&
       contains(keys(azurerm_role_assignment.management_group), "acdd72a7-3385-48ef-bd42-f606fba81ae7") &&
+      azurerm_role_assignment.management_group["acdd72a7-3385-48ef-bd42-f606fba81ae7"].name == "2742e77f-a8c3-5e52-aed4-7aee462b9836" &&
       azurerm_role_assignment.management_group["acdd72a7-3385-48ef-bd42-f606fba81ae7"].scope == "/providers/Microsoft.Management/managementGroups/mg-finops" &&
       azurerm_role_assignment.management_group["acdd72a7-3385-48ef-bd42-f606fba81ae7"].principal_id == "44444444-4444-4444-8444-444444444444" &&
       azurerm_role_assignment.management_group["acdd72a7-3385-48ef-bd42-f606fba81ae7"].principal_type == "ServicePrincipal" &&
@@ -85,5 +86,21 @@ run "uses_explicit_sp_object_id_without_directory_calls" {
   assert {
     condition     = length(azuread_service_principal.doit) == 0 && length(data.azuread_service_principal.existing) == 0 && output.service_principal_object_id == "66666666-6666-4666-8666-666666666666"
     error_message = "Expected explicit service_principal_object_id to bypass azuread resource and data source."
+  }
+}
+
+run "null_features_falls_back_to_default_advisor" {
+  command = apply
+
+  variables {
+    features = null
+  }
+
+  assert {
+    condition = (
+      output.enabled_features == tolist(["advisor"]) &&
+      output.assigned_role_definition_ids == tolist(["acdd72a7-3385-48ef-bd42-f606fba81ae7"])
+    )
+    error_message = "Expected null features to fall back to default [\"advisor\"] without function evaluation error."
   }
 }

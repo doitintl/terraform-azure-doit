@@ -8,6 +8,16 @@ Provisions Microsoft Entra and Azure management-group RBAC resources required by
   - `advisor-cost` → `Cost Management Reader` (`72fafb9e-0641-4937-9268-a91bfd8191a3`)
   - `attribute` → `Monitoring Reader` (`43d0d8ad-25c7-4714-9337-8ba259a9fe05`)
 
+## Prerequisites and lifecycle safety
+
+- **Operator Azure RBAC permissions:** The applying identity needs `Owner` or `User Access Administrator` (`Microsoft.Authorization/roleAssignments/write`) at the target management group (`/providers/Microsoft.Management/managementGroups/<management_group_id>`). Subscription `Owner` alone does not grant management-group access.
+- **Operator Microsoft Entra permissions:**
+  - `create_service_principal = true` (default): requires Entra permissions to create an Enterprise Application service principal (such as `Application Administrator`, `Cloud Application Administrator`, or `Application.ReadWrite.All`).
+  - `create_service_principal = false` with `service_principal_object_id = null`: requires read access to look up the existing service principal by `doit_application_id`.
+  - `create_service_principal = false` with `service_principal_object_id` set: makes no Microsoft Entra directory calls.
+- **Blast radius and destroy safety:** Assigned roles are read-only and inherited by all child management groups and subscriptions under `management_group_id`. When `create_service_principal = true`, `terraform destroy` deletes the tenant-wide DoiT Enterprise Application service principal; set `create_service_principal = false` if the service principal already exists or is shared outside this Terraform state. Destroying this module only removes role assignments managed in its state.
+- **DoiT registration step:** This module provisions Entra and Azure RBAC resources only. After `terraform apply` (and allowing Azure RBAC propagation), register the management group in DoiT via the DoiT Console or `POST /onboarding/v2/cloud-connect/azure/management-groups` using the module outputs.
+
 <!-- BEGIN_TF_DOCS -->
 ## Requirements
 

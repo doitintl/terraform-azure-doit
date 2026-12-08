@@ -35,16 +35,17 @@ data "azurerm_resource_group" "existing" {
 resource "azurerm_storage_account" "this" {
   count = var.create_storage_account ? 1 : 0
 
-  name                       = var.storage_account_name
-  resource_group_name        = local.resource_group_name
-  location                   = var.location
-  account_tier               = "Standard"
-  account_replication_type   = var.storage_account_replication_type
-  account_kind               = "StorageV2"
-  access_tier                = "Hot"
-  https_traffic_only_enabled = true
-  min_tls_version            = "TLS1_2"
-  tags                       = local.storage_account_tags
+  name                            = var.storage_account_name
+  resource_group_name             = local.resource_group_name
+  location                        = var.location
+  account_tier                    = "Standard"
+  account_replication_type        = var.storage_account_replication_type
+  account_kind                    = "StorageV2"
+  access_tier                     = "Hot"
+  https_traffic_only_enabled      = true
+  min_tls_version                 = "TLS1_2"
+  allow_nested_items_to_be_public = false
+  tags                            = local.storage_account_tags
 }
 
 data "azurerm_storage_account" "existing" {
@@ -52,6 +53,13 @@ data "azurerm_storage_account" "existing" {
 
   name                = var.storage_account_name
   resource_group_name = local.resource_group_name
+
+  lifecycle {
+    precondition {
+      condition     = !var.create_resource_group
+      error_message = "create_resource_group must be false when create_storage_account is false; an existing storage account cannot reside in a resource group being newly created."
+    }
+  }
 }
 
 resource "azurerm_storage_management_policy" "this" {
@@ -147,6 +155,13 @@ resource "azapi_resource" "actual_cost_export" {
       }
     }
   }
+
+  lifecycle {
+    precondition {
+      condition     = timecmp(var.export_recurrence_start_date, var.export_recurrence_end_date) < 0
+      error_message = "export_recurrence_start_date must be earlier than export_recurrence_end_date."
+    }
+  }
 }
 
 resource "azapi_resource_action" "run_actual_cost_export" {
@@ -156,6 +171,11 @@ resource "azapi_resource_action" "run_actual_cost_export" {
   resource_id = azapi_resource.actual_cost_export.id
   action      = "run"
   method      = "POST"
+  when        = "apply"
+
+  lifecycle {
+    replace_triggered_by = [azapi_resource.actual_cost_export.body]
+  }
 }
 
 resource "azapi_resource" "focus_cost_export" {
@@ -198,6 +218,13 @@ resource "azapi_resource" "focus_cost_export" {
       }
     }
   }
+
+  lifecycle {
+    precondition {
+      condition     = lower(var.focus_cost_export_name) != lower(var.actual_cost_export_name)
+      error_message = "focus_cost_export_name must differ from actual_cost_export_name (case-insensitive) when enable_focus_cost_export is true."
+    }
+  }
 }
 
 resource "azapi_resource_action" "run_focus_cost_export" {
@@ -207,4 +234,9 @@ resource "azapi_resource_action" "run_focus_cost_export" {
   resource_id = azapi_resource.focus_cost_export[0].id
   action      = "run"
   method      = "POST"
+  when        = "apply"
+
+  lifecycle {
+    replace_triggered_by = [azapi_resource.focus_cost_export[0].body]
+  }
 }
