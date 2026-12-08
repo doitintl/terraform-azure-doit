@@ -1,5 +1,8 @@
 # terraform-azure-doit
 
+[![Terraform Registry](https://img.shields.io/badge/terraform-registry-623CE4?logo=terraform)](https://registry.terraform.io/modules/doitintl/doit/azure/latest)
+[![Tests](https://github.com/doitintl/terraform-azure-doit/actions/workflows/tests.yml/badge.svg)](https://github.com/doitintl/terraform-azure-doit/actions/workflows/tests.yml)
+
 Terraform modules for connecting Microsoft Azure environments to DoiT Cloud Intelligence (DCI):
 
 - **`modules/billing-export`** — provisions the Azure resource group, tagged storage account with 2-day blob lifecycle retention, private container, Azure Lighthouse delegation, and daily `ActualCost` (plus optional `FocusCost`) Cost Management exports.
@@ -72,3 +75,87 @@ module "azure_cloud_connect" {
 | billing_export | Outputs from the Azure billing export submodule, or null when billing_export is not configured. |
 | cloud_connect | Outputs from the Azure Cloud Connect submodule, or null when cloud_connect is not configured. |
 <!-- END_TF_DOCS -->
+
+## Provider configuration
+
+Configure the required Azure providers in your root Terraform configuration:
+
+```hcl
+terraform {
+  required_providers {
+    azurerm = {
+      source  = "hashicorp/azurerm"
+      version = "~> 4.0"
+    }
+    azapi = {
+      source  = "Azure/azapi"
+      version = "~> 2.0"
+    }
+    azuread = {
+      source  = "hashicorp/azuread"
+      version = "~> 3.0"
+    }
+  }
+}
+
+provider "azurerm" {
+  features {}
+}
+
+provider "azapi" {}
+
+provider "azuread" {}
+```
+
+When using a single submodule directly, only its required providers are needed (`azurerm` + `azapi` for `modules/billing-export`; `azurerm` + `azuread` for `modules/cloud-connect`).
+
+## Examples
+
+- [billing-export](examples/billing-export): standalone Azure billing data export (`ActualCost` + `FocusCost`)
+- [cloud-connect](examples/cloud-connect): standalone Azure Cloud Connect management-group RBAC
+- [complete](examples/complete): root module provisioning both billing export and Cloud Connect
+
+## Development
+
+Changes to this module reach customers through the Terraform Registry. Treat inputs, outputs, and resource addresses as public API: breaking changes require a `!` in the commit type, and renamed resources require a `moved` block.
+
+### Prerequisites
+
+- [Terraform](https://developer.hashicorp.com/terraform/install) 1.7 or later, for `terraform test`
+- [TFLint](https://github.com/terraform-linters/tflint)
+- [terraform-docs](https://terraform-docs.io/user-guide/installation/)
+- [pre-commit](https://pre-commit.com/#install)
+
+### Tests
+
+Run every check that CI runs:
+
+```shell
+scripts/tests/run-all.sh
+```
+
+It checks formatting, validates the root module, submodules, and examples, runs `terraform test` (using mock providers, so no Azure credentials are needed), runs TFLint, and verifies generated README tables.
+
+The sections between `BEGIN_TF_DOCS` and `END_TF_DOCS` in each `README.md` are generated. After changing variables or outputs, run `terraform-docs -c .terraform-docs.yml <dir>` instead of editing those blocks by hand.
+
+### pre-commit
+
+The hooks in [.pre-commit-config.yaml](.pre-commit-config.yaml) run the fast checks on every commit: whitespace and YAML checks, `terraform fmt`, `terraform validate`, and commit message format. Install them once per clone:
+
+```shell
+pre-commit install --install-hooks
+```
+
+This installs both the `pre-commit` and `commit-msg` hooks. The commit message hook runs [scripts/dev/check-commits.sh](scripts/dev/check-commits.sh), the same script CI uses on pull requests.
+
+### Commit messages
+
+Commits follow [Conventional Commits](https://www.conventionalcommits.org/): `type(optional-scope): description`, with types `feat`, `fix`, `chore`, `docs`, `style`, `refactor`, `perf`, `test`, `build`, `ci`, and `revert`.
+
+## Security
+
+See [SECURITY.md](SECURITY.md) for how to report security vulnerabilities.
+
+## License
+
+MIT
