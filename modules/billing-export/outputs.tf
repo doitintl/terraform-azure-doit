@@ -30,7 +30,7 @@ output "container_name" {
 
 output "directory_prefix" {
   description = "Root folder prefix inside the blob container scanned by DoiT."
-  value       = var.directory_prefix
+  value       = local.directory_prefix
 }
 
 output "actual_cost_export_name" {
@@ -61,4 +61,29 @@ output "lighthouse_definition_id" {
 output "lighthouse_assignment_id" {
   description = "Azure resource ID of the Lighthouse registration assignment on the export resource group, or null when manage_lighthouse_delegation is false."
   value       = var.manage_lighthouse_delegation ? azurerm_lighthouse_assignment.this[0].id : null
+}
+
+output "doit_billing_connection_id" {
+  description = "ID of the registered DoiT Azure billing subscription connection, or null when register_with_doit is false."
+  value       = var.register_with_doit ? doit_billing_v2_azure_subscription.this[0].id : null
+}
+
+output "doit_billing_directory" {
+  description = "Discovered ActualCost export directory ingested by DoiT, or null when register_with_doit is false."
+  value       = var.register_with_doit ? doit_billing_v2_azure_subscription.this[0].directory : null
+}
+
+output "doit_billing_focus_directory" {
+  description = "Discovered FocusCost export directory ingested by DoiT for amortized costs, or null when none or register_with_doit is false."
+  value       = var.register_with_doit ? doit_billing_v2_azure_subscription.this[0].focus_directory : null
+}
+
+output "amortized_cost_enabled" {
+  description = "Whether DoiT ingests amortized costs for this subscription, or null when register_with_doit is false."
+  value       = var.register_with_doit ? doit_billing_v2_azure_subscription.this[0].amortized_cost_enabled : null
+}
+
+output "is_billing_ingested" {
+  description = "Whether DoiT's daily billing import has ingested exports from the current location, or null when register_with_doit is false."
+  value       = var.register_with_doit ? doit_billing_v2_azure_subscription.this[0].is_billing_ingested : null
 }

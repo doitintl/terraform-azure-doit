@@ -10,5 +10,9 @@ terraform {
       source  = "Azure/azapi"
       version = "~> 2.0"
     }
+    doit = {
+      source  = "doitintl/doit"
+      version = ">= 1.14.0"
+    }
   }
 }
