@@ -1,25 +1,3 @@
-variable "doit_customer_id" {
-  description = "DoiT customer identifier written to the required doit-customer-id storage account ownership tag."
-  type        = string
-  nullable    = false
-
-  validation {
-    condition     = length(trimspace(var.doit_customer_id)) > 0
-    error_message = "doit_customer_id must not be empty."
-  }
-}
-
-variable "storage_account_name" {
-  description = "Globally unique Azure storage account name (3-24 lowercase alphanumeric characters). Set explicitly rather than reading dynamically from requirements so repeated applies do not recreate the storage account."
-  type        = string
-  nullable    = false
-
-  validation {
-    condition     = can(regex("^[a-z0-9]{3,24}$", var.storage_account_name))
-    error_message = "storage_account_name must be 3 to 24 lowercase alphanumeric characters."
-  }
-}
-
 variable "location" {
   description = "Azure region for the resource group and storage account when created by this module."
   type        = string
@@ -28,6 +6,28 @@ variable "location" {
   validation {
     condition     = length(trimspace(var.location)) > 0
     error_message = "location must not be empty."
+  }
+}
+
+variable "doit_customer_id" {
+  description = "Optional override for the DoiT customer identifier written to the required doit-customer-id storage account ownership tag. When null, uses required_storage_account_tags returned by data.doit_billing_v2_azure_requirements."
+  type        = string
+  default     = null
+
+  validation {
+    condition     = var.doit_customer_id == null ? true : length(trimspace(var.doit_customer_id)) > 0
+    error_message = "doit_customer_id must be null or a non-empty string."
+  }
+}
+
+variable "storage_account_name" {
+  description = "Globally unique Azure storage account name (3-24 lowercase alphanumeric characters). When null and create_storage_account is true, defaults to the name suggested by data.doit_billing_v2_azure_requirements (kept fixed via lifecycle.ignore_changes so subsequent applies do not replace the account). Required when create_storage_account is false."
+  type        = string
+  default     = null
+
+  validation {
+    condition     = var.storage_account_name == null ? true : can(regex("^[a-z0-9]{3,24}$", var.storage_account_name))
+    error_message = "storage_account_name must be null or 3 to 24 lowercase alphanumeric characters."
   }
 }
 
@@ -50,14 +50,13 @@ variable "create_resource_group" {
 }
 
 variable "resource_group_name" {
-  description = "Azure resource group name holding the billing export storage account."
+  description = "Azure resource group name holding the billing export storage account. Defaults to defaults.resource_group returned by data.doit_billing_v2_azure_requirements."
   type        = string
-  default     = "doit-billing-data-export"
-  nullable    = false
+  default     = null
 
   validation {
-    condition     = can(regex("^[A-Za-z0-9._()-]{1,90}$", var.resource_group_name))
-    error_message = "resource_group_name must be 1 to 90 valid Azure resource group name characters."
+    condition     = var.resource_group_name == null ? true : can(regex("^[A-Za-z0-9._()-]{1,90}$", var.resource_group_name))
+    error_message = "resource_group_name must be null or 1 to 90 valid Azure resource group name characters."
   }
 }
 
@@ -81,38 +80,35 @@ variable "storage_account_replication_type" {
 }
 
 variable "container_name" {
-  description = "Blob container name receiving Cost Management exports."
+  description = "Blob container name receiving Cost Management exports. Defaults to defaults.container returned by data.doit_billing_v2_azure_requirements."
   type        = string
-  default     = "exportcontainer"
-  nullable    = false
+  default     = null
 
   validation {
-    condition     = can(regex("^[a-z0-9](?:[a-z0-9-]{1,61}[a-z0-9])$", var.container_name))
-    error_message = "container_name must be 3 to 63 lowercase alphanumeric characters or hyphens, starting and ending with an alphanumeric character."
+    condition     = var.container_name == null ? true : can(regex("^[a-z0-9](?:[a-z0-9-]{1,61}[a-z0-9])$", var.container_name))
+    error_message = "container_name must be null or 3 to 63 lowercase alphanumeric characters or hyphens, starting and ending with an alphanumeric character."
   }
 }
 
 variable "directory_prefix" {
-  description = "Root folder prefix inside the blob container scanned by DoiT for Cost Management export manifests (no leading or trailing slash)."
+  description = "Root folder prefix inside the blob container scanned by DoiT for Cost Management export manifests (no leading or trailing slash). Defaults to defaults.directory_prefix returned by data.doit_billing_v2_azure_requirements."
   type        = string
-  default     = "exportfiles"
-  nullable    = false
+  default     = null
 
   validation {
-    condition     = length(var.directory_prefix) <= 256 && can(regex("^[^/\\s](?:[^\\s]*[^/\\s])?$", var.directory_prefix))
-    error_message = "directory_prefix must be 1 to 256 characters with no whitespace or leading/trailing slashes."
+    condition     = var.directory_prefix == null ? true : (length(var.directory_prefix) <= 256 && can(regex("^[^/\\s](?:[^\\s]*[^/\\s])?$", var.directory_prefix)))
+    error_message = "directory_prefix must be null or 1 to 256 characters with no whitespace or leading/trailing slashes."
   }
 }
 
 variable "blob_retention_days" {
-  description = "Number of days after modification before exported block blobs are deleted by the storage lifecycle policy. Only applies when create_storage_account is true."
+  description = "Number of days after modification before exported block blobs are deleted by the storage lifecycle policy. Only applies when create_storage_account is true. Defaults to defaults.blob_retention_days returned by data.doit_billing_v2_azure_requirements."
   type        = number
-  default     = 2
-  nullable    = false
+  default     = null
 
   validation {
-    condition     = var.blob_retention_days >= 1 && floor(var.blob_retention_days) == var.blob_retention_days
-    error_message = "blob_retention_days must be an integer greater than or equal to 1."
+    condition     = var.blob_retention_days == null ? true : (var.blob_retention_days >= 1 && floor(var.blob_retention_days) == var.blob_retention_days)
+    error_message = "blob_retention_days must be null or an integer greater than or equal to 1."
   }
 }
 
@@ -124,38 +120,35 @@ variable "manage_lighthouse_delegation" {
 }
 
 variable "lighthouse_managing_tenant_id" {
-  description = "DoiT Microsoft Entra managing tenant UUID for Azure Lighthouse delegation."
+  description = "Optional override for the DoiT Microsoft Entra managing tenant UUID for Azure Lighthouse delegation. Defaults to lighthouse.managed_by_tenant_id returned by data.doit_billing_v2_azure_requirements."
   type        = string
-  default     = "5c0d2242-8740-49a1-9284-8dbb6365df6e"
-  nullable    = false
+  default     = null
 
   validation {
-    condition     = can(regex("^[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}$", var.lighthouse_managing_tenant_id))
-    error_message = "lighthouse_managing_tenant_id must be a valid UUID."
+    condition     = var.lighthouse_managing_tenant_id == null ? true : can(regex("^[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}$", var.lighthouse_managing_tenant_id))
+    error_message = "lighthouse_managing_tenant_id must be null or a valid UUID."
   }
 }
 
 variable "lighthouse_offer_name" {
-  description = "Azure Lighthouse registration definition offer name."
+  description = "Optional override for the Azure Lighthouse registration definition offer name. Defaults to lighthouse.msp_offer_name returned by data.doit_billing_v2_azure_requirements."
   type        = string
-  default     = "Doit billing data export"
-  nullable    = false
+  default     = null
 
   validation {
-    condition     = length(trimspace(var.lighthouse_offer_name)) > 0
-    error_message = "lighthouse_offer_name must not be empty."
+    condition     = var.lighthouse_offer_name == null ? true : length(trimspace(var.lighthouse_offer_name)) > 0
+    error_message = "lighthouse_offer_name must be null or a non-empty string."
   }
 }
 
 variable "lighthouse_principal_id" {
-  description = "DoiT Microsoft Entra principal UUID granted access via Azure Lighthouse."
+  description = "Optional override for the DoiT Microsoft Entra principal UUID granted access via Azure Lighthouse. Defaults to each authorization's principal_id returned by data.doit_billing_v2_azure_requirements."
   type        = string
-  default     = "d9dad54d-c5fe-444e-84e7-0a29db9c857d"
-  nullable    = false
+  default     = null
 
   validation {
-    condition     = can(regex("^[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}$", var.lighthouse_principal_id))
-    error_message = "lighthouse_principal_id must be a valid UUID."
+    condition     = var.lighthouse_principal_id == null ? true : can(regex("^[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}$", var.lighthouse_principal_id))
+    error_message = "lighthouse_principal_id must be null or a valid UUID."
   }
 }
 
@@ -251,6 +244,13 @@ variable "export_recurrence_end_date" {
 
 variable "trigger_initial_run" {
   description = "Whether to trigger an immediate Cost Management export execution after creation so manifest.json is written before DoiT billing registration."
+  type        = bool
+  default     = true
+  nullable    = false
+}
+
+variable "register_with_doit" {
+  description = "Whether to register the Azure subscription in DoiT using doit_billing_v2_azure_subscription after provisioning the Azure resources."
   type        = bool
   default     = true
   nullable    = false

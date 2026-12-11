@@ -5,6 +5,19 @@ mock_provider "azurerm" {
     }
   }
 
+  mock_data "azurerm_resource_group" {
+    defaults = {
+      id       = "/subscriptions/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa/resourceGroups/existing-rg"
+      location = "westeurope"
+    }
+  }
+
+  mock_data "azurerm_storage_account" {
+    defaults = {
+      id = "/subscriptions/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa/resourceGroups/existing-rg/providers/Microsoft.Storage/storageAccounts/existingacct1"
+    }
+  }
+
   mock_resource "azurerm_resource_group" {
     defaults = {
       id = "/subscriptions/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa/resourceGroups/doit-billing-data-export"
@@ -23,6 +36,7 @@ mock_provider "azurerm" {
     }
   }
 }
+
 mock_provider "azapi" {
   mock_resource "azapi_resource" {
     defaults = {
@@ -31,10 +45,44 @@ mock_provider "azapi" {
   }
 }
 
+mock_provider "doit" {
+  mock_data "doit_billing_v2_azure_requirements" {
+    defaults = {
+      storage_account_name = "examplecustomer"
+      required_storage_account_tags = {
+        "doit-customer-id" = "examplecustomer"
+      }
+      defaults = {
+        resource_group      = "doit-billing-data-export"
+        container           = "exportcontainer"
+        directory_prefix    = "exportfiles"
+        blob_retention_days = 2
+      }
+      export_settings = {
+        file_format             = "Csv"
+        compression_mode        = "None"
+        data_overwrite_behavior = "OverwritePreviousReport"
+        recurrence              = "Daily"
+        required_export_type    = "ActualCost"
+        optional_export_types   = ["FocusCost"]
+      }
+      lighthouse = {
+        managed_by_tenant_id = "5c0d2242-8740-49a1-9284-8dbb6365df6e"
+        msp_offer_name       = "Doit billing data export"
+        authorizations = [
+          {
+            display_name       = "Contributor role"
+            principal_id       = "d9dad54d-c5fe-444e-84e7-0a29db9c857d"
+            role_definition_id = "b24988ac-6180-42a0-ab88-20f7382dd24c"
+          },
+        ]
+      }
+    }
+  }
+}
+
 variables {
-  doit_customer_id     = "examplecustomer"
-  storage_account_name = "examplecustomer1"
-  location             = "eastus"
+  location = "eastus"
 }
 
 run "rejects_uppercase_storage_account_name" {
@@ -45,6 +93,16 @@ run "rejects_uppercase_storage_account_name" {
   }
 
   expect_failures = [var.storage_account_name]
+}
+
+run "rejects_empty_doit_customer_id_override" {
+  command = plan
+
+  variables {
+    doit_customer_id = "   "
+  }
+
+  expect_failures = [var.doit_customer_id]
 }
 
 run "rejects_leading_slash_directory_prefix" {
@@ -93,6 +151,19 @@ run "rejects_create_rg_with_existing_storage_account" {
   variables {
     create_resource_group  = true
     create_storage_account = false
+    storage_account_name   = "existingacct1"
+  }
+
+  expect_failures = [data.azurerm_storage_account.existing]
+}
+
+run "rejects_existing_storage_account_without_name" {
+  command = plan
+
+  variables {
+    create_resource_group  = false
+    create_storage_account = false
+    storage_account_name   = null
   }
 
   expect_failures = [data.azurerm_storage_account.existing]

@@ -29,7 +29,7 @@ mock_provider "azurerm" {
 
   mock_resource "azurerm_storage_account" {
     defaults = {
-      id = "/subscriptions/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa/resourceGroups/doit-billing-data-export/providers/Microsoft.Storage/storageAccounts/examplecustomer1"
+      id = "/subscriptions/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa/resourceGroups/doit-billing-data-export/providers/Microsoft.Storage/storageAccounts/examplecustomer"
     }
   }
 
@@ -54,13 +54,62 @@ mock_provider "azapi" {
   }
 }
 
-variables {
-  doit_customer_id     = "examplecustomer"
-  storage_account_name = "examplecustomer1"
-  location             = "eastus"
+mock_provider "doit" {
+  mock_data "doit_billing_v2_azure_requirements" {
+    defaults = {
+      storage_account_name = "examplecustomer"
+      required_storage_account_tags = {
+        "doit-customer-id" = "examplecustomer"
+      }
+      defaults = {
+        resource_group      = "doit-billing-data-export"
+        container           = "exportcontainer"
+        directory_prefix    = "exportfiles"
+        blob_retention_days = 2
+      }
+      export_settings = {
+        file_format             = "Csv"
+        compression_mode        = "None"
+        data_overwrite_behavior = "OverwritePreviousReport"
+        recurrence              = "Daily"
+        required_export_type    = "ActualCost"
+        optional_export_types   = ["FocusCost"]
+      }
+      lighthouse = {
+        managed_by_tenant_id = "5c0d2242-8740-49a1-9284-8dbb6365df6e"
+        msp_offer_name       = "Doit billing data export"
+        authorizations = [
+          {
+            display_name       = "Contributor role"
+            principal_id       = "d9dad54d-c5fe-444e-84e7-0a29db9c857d"
+            role_definition_id = "b24988ac-6180-42a0-ab88-20f7382dd24c"
+          },
+          {
+            display_name       = "Managed Services Registration assignment Delete Role"
+            principal_id       = "d9dad54d-c5fe-444e-84e7-0a29db9c857d"
+            role_definition_id = "91c1777a-f3dc-4fae-b103-61d183457e46"
+          },
+        ]
+      }
+    }
+  }
+
+  mock_resource "doit_billing_v2_azure_subscription" {
+    defaults = {
+      id                     = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"
+      directory              = "exportfiles/DoiT-BillingDataExport"
+      focus_directory        = null
+      amortized_cost_enabled = false
+      is_billing_ingested    = false
+    }
+  }
 }
 
-run "default_creates_rg_storage_lighthouse_and_actual_cost_export" {
+variables {
+  location = "eastus"
+}
+
+run "default_resolves_requirements_creates_resources_and_registers_with_doit" {
   command = apply
 
   assert {
@@ -70,13 +119,13 @@ run "default_creates_rg_storage_lighthouse_and_actual_cost_export" {
 
   assert {
     condition     = length(azurerm_resource_group.this) == 1 && azurerm_resource_group.this[0].name == "doit-billing-data-export"
-    error_message = "Expected default resource group doit-billing-data-export to be created."
+    error_message = "Expected default resource group doit-billing-data-export to be created from requirements."
   }
 
   assert {
     condition = (
       length(azurerm_storage_account.this) == 1 &&
-      azurerm_storage_account.this[0].name == "examplecustomer1" &&
+      azurerm_storage_account.this[0].name == "examplecustomer" &&
       azurerm_storage_account.this[0].account_tier == "Standard" &&
       azurerm_storage_account.this[0].account_replication_type == "LRS" &&
       azurerm_storage_account.this[0].account_kind == "StorageV2" &&
@@ -95,12 +144,12 @@ run "default_creates_rg_storage_lighthouse_and_actual_cost_export" {
       azurerm_storage_management_policy.this[0].rule[0].name == "deleteAfterTwoDays" &&
       azurerm_storage_management_policy.this[0].rule[0].actions[0].base_blob[0].delete_after_days_since_modification_greater_than == 2
     )
-    error_message = "Expected default 2-day blockBlob lifecycle deletion policy."
+    error_message = "Expected default 2-day blockBlob lifecycle deletion policy from requirements."
   }
 
   assert {
     condition     = azurerm_storage_container.this.name == "exportcontainer" && azurerm_storage_container.this.container_access_type == "private"
-    error_message = "Expected private exportcontainer blob container."
+    error_message = "Expected private exportcontainer blob container from requirements."
   }
 
   assert {
@@ -111,7 +160,7 @@ run "default_creates_rg_storage_lighthouse_and_actual_cost_export" {
       length(azurerm_lighthouse_definition.this[0].authorization) == 2 &&
       length(azurerm_lighthouse_assignment.this) == 1
     )
-    error_message = "Expected Azure Lighthouse definition and assignment with DoiT managing tenant and two authorizations."
+    error_message = "Expected Azure Lighthouse definition and assignment from requirements."
   }
 
   assert {
@@ -139,18 +188,37 @@ run "default_creates_rg_storage_lighthouse_and_actual_cost_export" {
     condition     = length(azapi_resource.focus_cost_export) == 0 && output.focus_cost_export_name == null
     error_message = "Expected FocusCost export to be disabled by default."
   }
+
+  assert {
+    condition = (
+      length(doit_billing_v2_azure_subscription.this) == 1 &&
+      doit_billing_v2_azure_subscription.this[0].subscription_id == "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa" &&
+      doit_billing_v2_azure_subscription.this[0].storage_account == "examplecustomer" &&
+      doit_billing_v2_azure_subscription.this[0].resource_group == "doit-billing-data-export" &&
+      doit_billing_v2_azure_subscription.this[0].container == "exportcontainer" &&
+      doit_billing_v2_azure_subscription.this[0].directory_prefix == "exportfiles" &&
+      output.doit_billing_connection_id == "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa" &&
+      output.doit_billing_directory == "exportfiles/DoiT-BillingDataExport"
+    )
+    error_message = "Expected doit_billing_v2_azure_subscription to register the subscription with resolved storage coordinates."
+  }
 }
 
-run "enables_focus_cost_export_and_skips_initial_run" {
+run "enables_focus_cost_export_and_skips_initial_run_and_registration" {
   command = apply
 
   variables {
+    doit_customer_id         = "overridecustomer"
+    storage_account_name     = "examplecustomer1"
     enable_focus_cost_export = true
     trigger_initial_run      = false
+    register_with_doit       = false
   }
 
   assert {
     condition = (
+      azurerm_storage_account.this[0].name == "examplecustomer" &&
+      azurerm_storage_account.this[0].tags["doit-customer-id"] == "overridecustomer" &&
       length(azapi_resource.focus_cost_export) == 1 &&
       azapi_resource.focus_cost_export[0].name == "DoiT-FocusCostExport" &&
       azapi_resource.focus_cost_export[0].body.properties.definition.type == "FocusCost" &&
@@ -160,12 +228,17 @@ run "enables_focus_cost_export_and_skips_initial_run" {
       azapi_resource.focus_cost_export[0].body.properties.dataOverwriteBehavior == "OverwritePreviousReport" &&
       output.focus_cost_export_name == "DoiT-FocusCostExport"
     )
-    error_message = "Expected FocusCost export to be created with Csv/None/OverwritePreviousReport settings."
+    error_message = "Expected FocusCost export, doit_customer_id override, and storage account name kept stable via lifecycle.ignore_changes."
   }
 
   assert {
-    condition     = length(azapi_resource_action.run_actual_cost_export) == 0 && length(azapi_resource_action.run_focus_cost_export) == 0
-    error_message = "Expected no export run triggers when trigger_initial_run is false."
+    condition = (
+      length(azapi_resource_action.run_actual_cost_export) == 0 &&
+      length(azapi_resource_action.run_focus_cost_export) == 0 &&
+      length(doit_billing_v2_azure_subscription.this) == 0 &&
+      output.doit_billing_connection_id == null
+    )
+    error_message = "Expected no export run triggers and no DoiT registration when disabled."
   }
 }
 

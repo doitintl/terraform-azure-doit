@@ -3,16 +3,12 @@
 [![Terraform Registry](https://img.shields.io/badge/terraform-registry-623CE4?logo=terraform)](https://registry.terraform.io/modules/doitintl/doit/azure/latest)
 [![Tests](https://github.com/doitintl/terraform-azure-doit/actions/workflows/tests.yml/badge.svg)](https://github.com/doitintl/terraform-azure-doit/actions/workflows/tests.yml)
 
-Terraform modules for connecting Microsoft Azure environments to DoiT Cloud Intelligence (DCI):
+Terraform modules for connecting Microsoft Azure environments to DoiT Cloud Intelligence (DCI) end-to-end:
 
-- **`modules/billing-export`** — provisions the Azure resource group, tagged storage account with 2-day blob lifecycle retention, private container, Azure Lighthouse delegation, and daily `ActualCost` (plus optional `FocusCost`) Cost Management exports.
-- **`modules/cloud-connect`** — provisions DoiT's multi-tenant Enterprise Application service principal (optional) and deduplicated management-group RBAC role assignments carrying the customer binding marker.
-
-Both submodules depend only on Azure providers (`azurerm`, `azapi`, `azuread`) today and provision Azure/Entra resources only. After `terraform apply`, complete registration in DoiT via the DoiT Console or Onboarding v2 API (`POST /onboarding/v2/billing/azure/subscriptions` and `POST /onboarding/v2/cloud-connect/azure/management-groups`) using the module outputs. DoiT registration resources (`doit_billing_azure_subscription` and `doit_cloudconnect_azure_management_group`) will be wired in once `doitintl/terraform-provider-doit` publishes the onboarding v2 Azure resources.
+- **`modules/billing-export`** — resolves billing export requirements from `data.doit_billing_v2_azure_requirements`, provisions the Azure resource group, tagged storage account with blob lifecycle retention, private container, Azure Lighthouse delegation, and daily `ActualCost` (plus optional `FocusCost`) Cost Management exports, and registers the subscription in DoiT with `doit_billing_v2_azure_subscription`.
+- **`modules/cloud-connect`** — resolves Cloud Connect requirements from `data.doit_cloudconnect_v2_azure_requirements`, provisions DoiT's multi-tenant Enterprise Application service principal (optional) and deduplicated management-group RBAC role assignments carrying the customer binding marker, and registers the management group in DoiT with `doit_cloudconnect_v2_azure_management_group`.
 
 ## Usage
-
-> After `v0.1.0` is published to the Terraform Registry, replace the `github.com/...` source with `doitintl/doit/azure//modules/billing-export` or `doitintl/doit/azure//modules/cloud-connect` and pin `version = "~> 0.1"`.
 
 ### Billing export
 
@@ -20,10 +16,9 @@ See [`modules/billing-export/README.md`](modules/billing-export/README.md) for A
 
 ```hcl
 module "azure_billing_export" {
-  source = "github.com/doitintl/terraform-azure-doit//modules/billing-export"
+  source  = "doitintl/doit/azure//modules/billing-export"
+  version = "~> 0.2"
 
-  doit_customer_id         = "examplecustomer"
-  storage_account_name     = "examplecustomer1"
   location                 = "eastus"
   enable_focus_cost_export = true
 }
@@ -31,15 +26,14 @@ module "azure_billing_export" {
 
 ### Cloud Connect management group
 
-See [`modules/cloud-connect/README.md`](modules/cloud-connect/README.md) for required management-group RBAC and Microsoft Entra permissions, service principal reuse modes, and destroy safety.
+See [`modules/cloud-connect/README.md`](modules/cloud-connect/README.md) for required management-group RBAC and Microsoft Entra permissions, policy snapshot pinning, service principal reuse modes, and destroy safety.
 
 ```hcl
 module "azure_cloud_connect" {
-  source = "github.com/doitintl/terraform-azure-doit//modules/cloud-connect"
+  source  = "doitintl/doit/azure//modules/cloud-connect"
+  version = "~> 0.2"
 
   management_group_id = "mg-finops"
-  doit_application_id = var.doit_application_id
-  customer_binding    = var.customer_binding
   features            = ["advisor", "advisor-cost", "attribute"]
 }
 ```
@@ -53,6 +47,7 @@ module "azure_cloud_connect" {
 | azapi | ~> 2.0 |
 | azuread | ~> 3.0 |
 | azurerm | ~> 4.0 |
+| doit | >= 1.14.0 |
 
 ## Modules
 
@@ -65,8 +60,8 @@ module "azure_cloud_connect" {
 
 | Name | Description | Type | Default | Required |
 | ---- | ----------- | ---- | ------- | :------: |
-| billing_export | Configuration for the Azure billing data export submodule. Set to null to skip billing export provisioning. | ```object({ doit_customer_id = string storage_account_name = string location = string subscription_id = optional(string) create_resource_group = optional(bool, true) resource_group_name = optional(string, "doit-billing-data-export") create_storage_account = optional(bool, true) storage_account_replication_type = optional(string, "LRS") container_name = optional(string, "exportcontainer") directory_prefix = optional(string, "exportfiles") blob_retention_days = optional(number, 2) manage_lighthouse_delegation = optional(bool, true) lighthouse_managing_tenant_id = optional(string, "5c0d2242-8740-49a1-9284-8dbb6365df6e") lighthouse_offer_name = optional(string, "Doit billing data export") lighthouse_principal_id = optional(string, "d9dad54d-c5fe-444e-84e7-0a29db9c857d") export_scope = optional(string) actual_cost_export_name = optional(string, "DoiT-BillingDataExport") actual_cost_dataset_version = optional(string, "2021-10-01") enable_focus_cost_export = optional(bool, false) focus_cost_export_name = optional(string, "DoiT-FocusCostExport") focus_cost_dataset_version = optional(string, "1.0") export_recurrence_start_date = optional(string, "2025-01-01T00:00:00Z") export_recurrence_end_date = optional(string, "2050-12-31T00:00:00Z") trigger_initial_run = optional(bool, true) tags = optional(map(string), {}) })``` | `null` | no |
-| cloud_connect | Configuration for the Azure Cloud Connect management-group submodule. Set to null to skip Cloud Connect RBAC provisioning. | ```object({ management_group_id = string doit_application_id = string customer_binding = string features = optional(set(string), ["advisor"]) create_service_principal = optional(bool, true) service_principal_object_id = optional(string) })``` | `null` | no |
+| billing_export | Configuration for the Azure billing data export submodule. Set to null to skip billing export provisioning. | ```object({ location = string doit_customer_id = optional(string) storage_account_name = optional(string) subscription_id = optional(string) create_resource_group = optional(bool, true) resource_group_name = optional(string) create_storage_account = optional(bool, true) storage_account_replication_type = optional(string, "LRS") container_name = optional(string) directory_prefix = optional(string) blob_retention_days = optional(number) manage_lighthouse_delegation = optional(bool, true) lighthouse_managing_tenant_id = optional(string) lighthouse_offer_name = optional(string) lighthouse_principal_id = optional(string) export_scope = optional(string) actual_cost_export_name = optional(string, "DoiT-BillingDataExport") actual_cost_dataset_version = optional(string, "2021-10-01") enable_focus_cost_export = optional(bool, false) focus_cost_export_name = optional(string, "DoiT-FocusCostExport") focus_cost_dataset_version = optional(string, "1.0") export_recurrence_start_date = optional(string, "2025-01-01T00:00:00Z") export_recurrence_end_date = optional(string, "2050-12-31T00:00:00Z") trigger_initial_run = optional(bool, true) register_with_doit = optional(bool, true) tags = optional(map(string), {}) })``` | `null` | no |
+| cloud_connect | Configuration for the Azure Cloud Connect management-group submodule. Set to null to skip Cloud Connect RBAC provisioning. | ```object({ management_group_id = string tenant_id = optional(string) doit_application_id = optional(string) customer_binding = optional(string) features = optional(set(string), ["advisor"]) policy_version = optional(string, "2026-12-01") create_service_principal = optional(bool, true) service_principal_object_id = optional(string) register_with_doit = optional(bool, true) })``` | `null` | no |
 
 ## Outputs
 
@@ -78,7 +73,7 @@ module "azure_cloud_connect" {
 
 ## Provider configuration
 
-Configure the required Azure providers in your root Terraform configuration:
+Configure the required Azure and DoiT providers in your root Terraform configuration:
 
 ```hcl
 terraform {
@@ -95,6 +90,10 @@ terraform {
       source  = "hashicorp/azuread"
       version = "~> 3.0"
     }
+    doit = {
+      source  = "doitintl/doit"
+      version = ">= 1.14.0"
+    }
   }
 }
 
@@ -105,15 +104,17 @@ provider "azurerm" {
 provider "azapi" {}
 
 provider "azuread" {}
+
+provider "doit" {}
 ```
 
-When using a single submodule directly, only its required providers are needed (`azurerm` + `azapi` for `modules/billing-export`; `azurerm` + `azuread` for `modules/cloud-connect`).
+When using a single submodule directly, only its required providers are needed (`azurerm` + `azapi` + `doit` for `modules/billing-export`; `azurerm` + `azuread` + `doit` for `modules/cloud-connect`).
 
 ## Examples
 
-- [billing-export](examples/billing-export): standalone Azure billing data export (`ActualCost` + `FocusCost`)
-- [cloud-connect](examples/cloud-connect): standalone Azure Cloud Connect management-group RBAC
-- [complete](examples/complete): root module provisioning both billing export and Cloud Connect
+- [billing-export](examples/billing-export): standalone Azure billing data export (`ActualCost` + `FocusCost`) and DoiT registration
+- [cloud-connect](examples/cloud-connect): standalone Azure Cloud Connect management-group RBAC and DoiT registration
+- [complete](examples/complete): root module provisioning and registering both billing export and Cloud Connect
 
 ## Development
 
@@ -134,7 +135,7 @@ Run every check that CI runs:
 scripts/tests/run-all.sh
 ```
 
-It checks formatting, validates the root module, submodules, and examples, runs `terraform test` (using mock providers, so no Azure credentials are needed), runs TFLint, and verifies generated README tables.
+It checks formatting, validates the root module, submodules, and examples, runs `terraform test` (using mock providers, so no Azure or DoiT credentials are needed), runs TFLint, and verifies generated README tables.
 
 The sections between `BEGIN_TF_DOCS` and `END_TF_DOCS` in each `README.md` are generated. After changing variables or outputs, run `terraform-docs -c .terraform-docs.yml <dir>` instead of editing those blocks by hand.
 
