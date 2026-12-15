@@ -1,21 +1,21 @@
 variable "billing_export" {
   description = "Configuration for the Azure billing data export submodule. Set to null to skip billing export provisioning."
   type = object({
-    doit_customer_id                 = string
-    storage_account_name             = string
     location                         = string
+    doit_customer_id                 = optional(string)
+    storage_account_name             = optional(string)
     subscription_id                  = optional(string)
     create_resource_group            = optional(bool, true)
-    resource_group_name              = optional(string, "doit-billing-data-export")
+    resource_group_name              = optional(string)
     create_storage_account           = optional(bool, true)
     storage_account_replication_type = optional(string, "LRS")
-    container_name                   = optional(string, "exportcontainer")
-    directory_prefix                 = optional(string, "exportfiles")
-    blob_retention_days              = optional(number, 2)
+    container_name                   = optional(string)
+    directory_prefix                 = optional(string)
+    blob_retention_days              = optional(number)
     manage_lighthouse_delegation     = optional(bool, true)
-    lighthouse_managing_tenant_id    = optional(string, "5c0d2242-8740-49a1-9284-8dbb6365df6e")
-    lighthouse_offer_name            = optional(string, "Doit billing data export")
-    lighthouse_principal_id          = optional(string, "d9dad54d-c5fe-444e-84e7-0a29db9c857d")
+    lighthouse_managing_tenant_id    = optional(string)
+    lighthouse_offer_name            = optional(string)
+    lighthouse_principal_id          = optional(string)
     export_scope                     = optional(string)
     actual_cost_export_name          = optional(string, "DoiT-BillingDataExport")
     actual_cost_dataset_version      = optional(string, "2021-10-01")
@@ -25,6 +25,7 @@ variable "billing_export" {
     export_recurrence_start_date     = optional(string, "2025-01-01T00:00:00Z")
     export_recurrence_end_date       = optional(string, "2050-12-31T00:00:00Z")
     trigger_initial_run              = optional(bool, true)
+    register_with_doit               = optional(bool, true)
     tags                             = optional(map(string), {})
   })
   default = null
@@ -32,6 +33,11 @@ variable "billing_export" {
   validation {
     condition     = var.billing_export == null ? true : !(var.billing_export.create_resource_group && !var.billing_export.create_storage_account)
     error_message = "billing_export.create_resource_group must be false when billing_export.create_storage_account is false."
+  }
+
+  validation {
+    condition     = var.billing_export == null ? true : (var.billing_export.create_storage_account || var.billing_export.storage_account_name != null)
+    error_message = "billing_export.storage_account_name must be set when billing_export.create_storage_account is false."
   }
 
   validation {
@@ -49,11 +55,14 @@ variable "cloud_connect" {
   description = "Configuration for the Azure Cloud Connect management-group submodule. Set to null to skip Cloud Connect RBAC provisioning."
   type = object({
     management_group_id         = string
-    doit_application_id         = string
-    customer_binding            = string
+    tenant_id                   = optional(string)
+    doit_application_id         = optional(string)
+    customer_binding            = optional(string)
     features                    = optional(set(string), ["advisor"])
+    policy_version              = optional(string, "2026-12-01")
     create_service_principal    = optional(bool, true)
     service_principal_object_id = optional(string)
+    register_with_doit          = optional(bool, true)
   })
   default = null
 

@@ -10,5 +10,9 @@ terraform {
       source  = "hashicorp/azuread"
       version = "~> 3.0"
     }
+    doit = {
+      source  = "doitintl/doit"
+      version = ">= 1.14.0"
+    }
   }
 }

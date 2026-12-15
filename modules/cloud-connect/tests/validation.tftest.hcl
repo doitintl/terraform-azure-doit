@@ -1,10 +1,37 @@
-mock_provider "azurerm" {}
+mock_provider "azurerm" {
+  mock_data "azurerm_client_config" {
+    defaults = {
+      tenant_id = "11111111-1111-4111-8111-111111111111"
+    }
+  }
+}
+
 mock_provider "azuread" {}
+
+# Terraform provider mocks cannot populate nested lists of objects.
+override_module {
+  target = module.requirements
+  outputs = {
+    requirements = {
+      policy_version = "2026-12-01"
+      identity = {
+        application_id   = "00000000-0000-4000-8000-000000000001"
+        customer_binding = "doit-cloud-connect:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+      }
+      roles = [
+        {
+          name               = "Reader"
+          role_definition_id = "acdd72a7-3385-48ef-bd42-f606fba81ae7"
+        },
+      ]
+    }
+  }
+}
+
+mock_provider "doit" {}
 
 variables {
   management_group_id = "mg-finops"
-  doit_application_id = "00000000-0000-4000-8000-000000000001"
-  customer_binding    = "doit-cloud-connect:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
 }
 
 run "rejects_core_feature_on_azure" {
@@ -25,6 +52,36 @@ run "rejects_empty_features" {
   }
 
   expect_failures = [var.features]
+}
+
+run "rejects_blank_feature_entry" {
+  command = plan
+
+  variables {
+    features = ["   "]
+  }
+
+  expect_failures = [var.features]
+}
+
+run "rejects_invalid_tenant_id" {
+  command = plan
+
+  variables {
+    tenant_id = "not-a-uuid"
+  }
+
+  expect_failures = [var.tenant_id]
+}
+
+run "rejects_invalid_policy_version" {
+  command = plan
+
+  variables {
+    policy_version = "2026/12/01"
+  }
+
+  expect_failures = [var.policy_version]
 }
 
 run "rejects_invalid_customer_binding" {
