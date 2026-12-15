@@ -36,6 +36,12 @@ Resolves requirements from `data.doit_billing_v2_azure_requirements`, provisions
 | azurerm | ~> 4.0 |
 | doit | >= 1.14.0 |
 
+## Modules
+
+| Name | Source | Version |
+| ---- | ------ | ------- |
+| requirements | ./requirements | n/a |
+
 ## Resources
 
 | Name | Type |
@@ -54,7 +60,6 @@ Resolves requirements from `data.doit_billing_v2_azure_requirements`, provisions
 | [azurerm_client_config.current](https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/data-sources/client_config) | data source |
 | [azurerm_resource_group.existing](https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/data-sources/resource_group) | data source |
 | [azurerm_storage_account.existing](https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/data-sources/storage_account) | data source |
-| [doit_billing_v2_azure_requirements.this](https://registry.terraform.io/providers/doitintl/doit/latest/docs/data-sources/billing_v2_azure_requirements) | data source |
 
 ## Inputs
 

@@ -1,9 +1,11 @@
 data "azurerm_client_config" "current" {}
 
-data "doit_billing_v2_azure_requirements" "this" {}
+module "requirements" {
+  source = "./requirements"
+}
 
 locals {
-  requirements    = data.doit_billing_v2_azure_requirements.this
+  requirements    = module.requirements.requirements
   export_settings = local.requirements.export_settings
 
   subscription_id = lower(coalesce(var.subscription_id, data.azurerm_client_config.current.subscription_id))

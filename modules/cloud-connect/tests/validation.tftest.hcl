@@ -8,23 +8,15 @@ mock_provider "azurerm" {
 
 mock_provider "azuread" {}
 
-mock_provider "doit" {
-  mock_data "doit_cloudconnect_v2_azure_requirements" {
-    defaults = {
+# Terraform provider mocks cannot populate nested lists of objects.
+override_module {
+  target = module.requirements
+  outputs = {
+    requirements = {
+      policy_version = "2026-12-01"
       identity = {
-        application_id             = "00000000-0000-4000-8000-000000000001"
-        customer_binding           = "doit-cloud-connect:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
-        external_id                = null
-        findings                   = []
-        impersonation_principal    = null
-        impersonation_role         = null
-        kind                       = "azure_service_principal"
-        role_name                  = null
-        service_account_email      = null
-        service_account_id         = null
-        service_account_project_id = null
-        status                     = "ready"
-        trusted_principals         = []
+        application_id   = "00000000-0000-4000-8000-000000000001"
+        customer_binding = "doit-cloud-connect:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
       }
       roles = [
         {
@@ -35,6 +27,8 @@ mock_provider "doit" {
     }
   }
 }
+
+mock_provider "doit" {}
 
 variables {
   management_group_id = "mg-finops"

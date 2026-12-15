@@ -23,23 +23,15 @@ mock_provider "azuread" {
   }
 }
 
-mock_provider "doit" {
-  mock_data "doit_cloudconnect_v2_azure_requirements" {
-    defaults = {
+# Terraform provider mocks cannot populate nested lists of objects.
+override_module {
+  target = module.requirements
+  outputs = {
+    requirements = {
+      policy_version = "2026-12-01"
       identity = {
-        application_id             = "00000000-0000-4000-8000-000000000001"
-        customer_binding           = "doit-cloud-connect:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
-        external_id                = null
-        findings                   = []
-        impersonation_principal    = null
-        impersonation_role         = null
-        kind                       = "azure_service_principal"
-        role_name                  = null
-        service_account_email      = null
-        service_account_id         = null
-        service_account_project_id = null
-        status                     = "ready"
-        trusted_principals         = []
+        application_id   = "00000000-0000-4000-8000-000000000001"
+        customer_binding = "doit-cloud-connect:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
       }
       roles = [
         {
@@ -49,7 +41,9 @@ mock_provider "doit" {
       ]
     }
   }
+}
 
+mock_provider "doit" {
   mock_resource "doit_cloudconnect_v2_azure_management_group" {
     defaults = {
       id         = "microsoft-azure-11111111-1111-4111-8111-111111111111"
@@ -108,38 +102,30 @@ run "default_resolves_requirements_creates_sp_role_and_registers_with_doit" {
 run "assigns_all_roles_returned_by_requirements_api" {
   command = apply
 
-  override_data {
-    target = data.doit_cloudconnect_v2_azure_requirements.this
-    values = {
-      identity = {
-        application_id             = "00000000-0000-4000-8000-000000000001"
-        customer_binding           = "doit-cloud-connect:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
-        external_id                = null
-        findings                   = []
-        impersonation_principal    = null
-        impersonation_role         = null
-        kind                       = "azure_service_principal"
-        role_name                  = null
-        service_account_email      = null
-        service_account_id         = null
-        service_account_project_id = null
-        status                     = "ready"
-        trusted_principals         = []
+  override_module {
+    target = module.requirements
+    outputs = {
+      requirements = {
+        policy_version = "2026-12-01"
+        identity = {
+          application_id   = "00000000-0000-4000-8000-000000000001"
+          customer_binding = "doit-cloud-connect:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+        }
+        roles = [
+          {
+            name               = "Cost Management Reader"
+            role_definition_id = "72FAFB9E-0641-4937-9268-A91BFD8191A3"
+          },
+          {
+            name               = "Monitoring Reader"
+            role_definition_id = "43d0d8ad-25c7-4714-9337-8ba259a9fe05"
+          },
+          {
+            name               = "Reader"
+            role_definition_id = "acdd72a7-3385-48ef-bd42-f606fba81ae7"
+          },
+        ]
       }
-      roles = [
-        {
-          name               = "Cost Management Reader"
-          role_definition_id = "72FAFB9E-0641-4937-9268-A91BFD8191A3"
-        },
-        {
-          name               = "Monitoring Reader"
-          role_definition_id = "43d0d8ad-25c7-4714-9337-8ba259a9fe05"
-        },
-        {
-          name               = "Reader"
-          role_definition_id = "acdd72a7-3385-48ef-bd42-f606fba81ae7"
-        },
-      ]
     }
   }
 

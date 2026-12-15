@@ -54,9 +54,11 @@ mock_provider "azapi" {
   }
 }
 
-mock_provider "doit" {
-  mock_data "doit_billing_v2_azure_requirements" {
-    defaults = {
+# Terraform provider mocks cannot populate nested lists of objects.
+override_module {
+  target = module.requirements
+  outputs = {
+    requirements = {
       storage_account_name = "examplecustomer"
       required_storage_account_tags = {
         "doit-customer-id" = "examplecustomer"
@@ -93,7 +95,9 @@ mock_provider "doit" {
       }
     }
   }
+}
 
+mock_provider "doit" {
   mock_resource "doit_billing_v2_azure_subscription" {
     defaults = {
       id                     = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"

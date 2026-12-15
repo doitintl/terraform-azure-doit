@@ -49,9 +49,11 @@ mock_provider "azuread" {
   }
 }
 
-mock_provider "doit" {
-  mock_data "doit_billing_v2_azure_requirements" {
-    defaults = {
+# Terraform provider mocks cannot populate nested lists of objects.
+override_module {
+  target = module.billing_export[0].module.requirements
+  outputs = {
+    requirements = {
       storage_account_name = "examplecustomer"
       required_storage_account_tags = {
         "doit-customer-id" = "examplecustomer"
@@ -88,33 +90,16 @@ mock_provider "doit" {
       }
     }
   }
+}
 
-  mock_resource "doit_billing_v2_azure_subscription" {
-    defaults = {
-      id                     = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"
-      directory              = "exportfiles/DoiT-BillingDataExport"
-      focus_directory        = null
-      amortized_cost_enabled = false
-      is_billing_ingested    = false
-    }
-  }
-
-  mock_data "doit_cloudconnect_v2_azure_requirements" {
-    defaults = {
+override_module {
+  target = module.cloud_connect[0].module.requirements
+  outputs = {
+    requirements = {
+      policy_version = "2026-12-01"
       identity = {
-        application_id             = "00000000-0000-4000-8000-000000000001"
-        customer_binding           = "doit-cloud-connect:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
-        external_id                = null
-        findings                   = []
-        impersonation_principal    = null
-        impersonation_role         = null
-        kind                       = "azure_service_principal"
-        role_name                  = null
-        service_account_email      = null
-        service_account_id         = null
-        service_account_project_id = null
-        status                     = "ready"
-        trusted_principals         = []
+        application_id   = "00000000-0000-4000-8000-000000000001"
+        customer_binding = "doit-cloud-connect:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
       }
       roles = [
         {
@@ -122,6 +107,18 @@ mock_provider "doit" {
           role_definition_id = "acdd72a7-3385-48ef-bd42-f606fba81ae7"
         },
       ]
+    }
+  }
+}
+
+mock_provider "doit" {
+  mock_resource "doit_billing_v2_azure_subscription" {
+    defaults = {
+      id                     = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"
+      directory              = "exportfiles/DoiT-BillingDataExport"
+      focus_directory        = null
+      amortized_cost_enabled = false
+      is_billing_ingested    = false
     }
   }
 

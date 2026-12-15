@@ -36,6 +36,12 @@ Resolves requirements from `data.doit_cloudconnect_v2_azure_requirements`, provi
 | azurerm | ~> 4.0 |
 | doit | >= 1.14.0 |
 
+## Modules
+
+| Name | Source | Version |
+| ---- | ------ | ------- |
+| requirements | ./requirements | n/a |
+
 ## Resources
 
 | Name | Type |
@@ -45,7 +51,6 @@ Resolves requirements from `data.doit_cloudconnect_v2_azure_requirements`, provi
 | [doit_cloudconnect_v2_azure_management_group.this](https://registry.terraform.io/providers/doitintl/doit/latest/docs/resources/cloudconnect_v2_azure_management_group) | resource |
 | [azuread_service_principal.existing](https://registry.terraform.io/providers/hashicorp/azuread/latest/docs/data-sources/service_principal) | data source |
 | [azurerm_client_config.current](https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/data-sources/client_config) | data source |
-| [doit_cloudconnect_v2_azure_requirements.this](https://registry.terraform.io/providers/doitintl/doit/latest/docs/data-sources/cloudconnect_v2_azure_requirements) | data source |
 
 ## Inputs
 

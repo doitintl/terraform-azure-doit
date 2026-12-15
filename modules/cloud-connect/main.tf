@@ -1,9 +1,11 @@
 data "azurerm_client_config" "current" {}
 
-data "doit_cloudconnect_v2_azure_requirements" "this" {
+module "requirements" {
+  source = "./requirements"
+
   tenant_id           = local.tenant_id
   management_group_id = var.management_group_id
-  feature_ids         = var.features
+  features            = var.features
   policy_version      = var.policy_version
 }
 
@@ -11,7 +13,7 @@ locals {
   tenant_id              = lower(coalesce(var.tenant_id, data.azurerm_client_config.current.tenant_id))
   management_group_scope = "/providers/Microsoft.Management/managementGroups/${var.management_group_id}"
 
-  requirements        = data.doit_cloudconnect_v2_azure_requirements.this
+  requirements        = module.requirements.requirements
   doit_application_id = coalesce(var.doit_application_id, local.requirements.identity.application_id)
   customer_binding    = coalesce(var.customer_binding, local.requirements.identity.customer_binding)
 
