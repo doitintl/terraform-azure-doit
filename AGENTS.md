@@ -4,7 +4,7 @@ Guidance for AI coding agents working in this repository. Human-facing documenta
 
 ## Public Repo
 
-This repository is public (published to the Terraform Registry as `doitintl/doit/azure`). Never include internal references anywhere visible in Git or GitHub:
+This repository is public (published to the Terraform Registry as `doitintl/azure/doit`). Never include internal references anywhere visible in Git or GitHub:
 **branch names, commit messages, PR titles, PR descriptions, PR comments, code, tests, examples, or docs.**
 
 Do not include:

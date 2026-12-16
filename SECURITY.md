@@ -4,7 +4,7 @@
 
 Please do not open a public GitHub issue for security findings.
 
-Report vulnerabilities in this repository or in the published `doitintl/doit/azure`
+Report vulnerabilities in this repository or in the published `doitintl/azure/doit`
 Terraform module to **vulnerability-report@doit.com**. Reports are handled under DoiT's
 [Vulnerability Reward Program](https://help.doit.com/docs/vendor-information/bug-bounty-program),
 which also defines scope, eligibility, and the disclosure rules that apply to every report.

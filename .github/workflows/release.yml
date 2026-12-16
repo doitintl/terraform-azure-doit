@@ -48,7 +48,7 @@ jobs:
 
       - name: Check the Terraform Registry
         env:
-          MODULE: doitintl/doit/azure
+          MODULE: doitintl/azure/doit
         run: |
           version="${RELEASE_TAG#v}"
           url="https://registry.terraform.io/v1/modules/${MODULE}/${version}"
