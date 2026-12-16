@@ -1,7 +1,7 @@
-# terraform-azure-doit
+# terraform-doit-azure
 
-[![Terraform Registry](https://img.shields.io/badge/terraform-registry-623CE4?logo=terraform)](https://registry.terraform.io/modules/doitintl/doit/azure/latest)
-[![Tests](https://github.com/doitintl/terraform-azure-doit/actions/workflows/tests.yml/badge.svg)](https://github.com/doitintl/terraform-azure-doit/actions/workflows/tests.yml)
+[![Terraform Registry](https://img.shields.io/badge/terraform-registry-623CE4?logo=terraform)](https://registry.terraform.io/modules/doitintl/azure/doit/latest)
+[![Tests](https://github.com/doitintl/terraform-doit-azure/actions/workflows/tests.yml/badge.svg)](https://github.com/doitintl/terraform-doit-azure/actions/workflows/tests.yml)
 
 Terraform modules for connecting Microsoft Azure environments to DoiT Cloud Intelligence (DCI) end-to-end:
 
@@ -16,7 +16,7 @@ See [`modules/billing-export/README.md`](modules/billing-export/README.md) for A
 
 ```hcl
 module "azure_billing_export" {
-  source  = "doitintl/doit/azure//modules/billing-export"
+  source  = "doitintl/azure/doit//modules/billing-export"
   version = "~> 0.2"
 
   location                 = "eastus"
@@ -30,7 +30,7 @@ See [`modules/cloud-connect/README.md`](modules/cloud-connect/README.md) for req
 
 ```hcl
 module "azure_cloud_connect" {
-  source  = "doitintl/doit/azure//modules/cloud-connect"
+  source  = "doitintl/azure/doit//modules/cloud-connect"
   version = "~> 0.2"
 
   management_group_id = "mg-finops"
